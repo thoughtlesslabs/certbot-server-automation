@@ -1,0 +1,10 @@
+# Certbot Server Automation - Python Dependencies
+# Beautiful terminal output and progress indicators
+rich>=13.7.0
+
+# Interactive prompts and forms
+questionary>=2.0.1
+
+# For enhanced terminal UI components
+prompt-toolkit>=3.0.43
+

@@ -1,14 +1,27 @@
 #!/usr/bin/env python3
 """
-Configuration Manager for Certbot NameCheap Automation
+Configuration Manager for Certbot Server Automation
 Handles storage and retrieval of user-specific configuration
 """
 
 import json
 import os
+import sys
 from pathlib import Path
 
-CONFIG_DIR = Path.home() / '.config' / 'certbot-namecheap'
+# Try to import TUI components, fall back to basic mode if not available
+try:
+    from tui_components import (
+        console, print_banner, print_header, print_success, print_error,
+        print_warning, interactive_ssh_setup, interactive_domain_setup,
+        interactive_email_setup, show_setup_summary, create_config_table,
+        create_domain_table
+    )
+    TUI_AVAILABLE = True
+except ImportError:
+    TUI_AVAILABLE = False
+
+CONFIG_DIR = Path.home() / '.config' / 'certbot-server'
 CONFIG_FILE = CONFIG_DIR / 'config.json'
 
 def ensure_config_dir():
@@ -41,6 +54,60 @@ def save_config(config):
 
 def setup_config():
     """Interactive setup for first-time configuration"""
+    if TUI_AVAILABLE:
+        return setup_config_tui()
+    else:
+        return setup_config_basic()
+
+
+def setup_config_tui():
+    """Interactive setup with beautiful TUI"""
+    print_banner()
+    
+    # SSH Setup
+    ssh_config = interactive_ssh_setup()
+    if not ssh_config:
+        print_error("Setup cancelled")
+        return None
+    
+    # Domain Setup
+    domains, domain_map = interactive_domain_setup()
+    if not domains:
+        print_error("Setup cancelled")
+        return None
+    
+    # Email Setup
+    email = interactive_email_setup()
+    if not email:
+        print_error("Setup cancelled")
+        return None
+    
+    # Build complete config
+    config = {**ssh_config}
+    config['domains'] = domains
+    config['domain_directory_map'] = domain_map
+    config['email'] = email
+    
+    # Show summary and confirm
+    if not show_setup_summary(config):
+        print_warning("Configuration not saved")
+        return None
+    
+    # Save configuration
+    if save_config(config):
+        console.print()
+        print_success("Configuration saved successfully!")
+        console.print(f"[dim]Config file: {CONFIG_FILE}[/dim]")
+        console.print()
+    else:
+        print_error("Failed to save configuration")
+        return None
+    
+    return config
+
+
+def setup_config_basic():
+    """Basic setup without TUI (fallback)"""
     print("🔧 Certbot Server Automation Configuration Setup")
     print("=================================================")
     print("")
@@ -123,20 +190,31 @@ def display_config():
     """Display current configuration"""
     config = get_config()
     if not config:
-        print("No configuration found. Run setup first.")
+        if TUI_AVAILABLE:
+            print_error("No configuration found. Run setup first.")
+        else:
+            print("No configuration found. Run setup first.")
         return
     
-    print("📋 Current Configuration")
-    print("========================")
-    print(f"SSH Host: {config.get('ssh_host', 'N/A')}")
-    print(f"SSH Port: {config.get('ssh_port', 'N/A')}")
-    print(f"SSH User: {config.get('ssh_user', 'N/A')}")
-    print(f"SSH Key: {config.get('ssh_key', 'N/A')}")
-    print(f"Email: {config.get('email', 'N/A')}")
-    print("")
-    print("Domain Mappings:")
-    for domain, directory in config.get('domain_directory_map', {}).items():
-        print(f"  {domain} → {directory}")
+    if TUI_AVAILABLE:
+        console.print()
+        print_header("Configuration")
+        console.print(create_config_table(config))
+        console.print()
+        console.print(create_domain_table(config.get('domain_directory_map', {})))
+        console.print()
+    else:
+        print("📋 Current Configuration")
+        print("========================")
+        print(f"SSH Host: {config.get('ssh_host', 'N/A')}")
+        print(f"SSH Port: {config.get('ssh_port', 'N/A')}")
+        print(f"SSH User: {config.get('ssh_user', 'N/A')}")
+        print(f"SSH Key: {config.get('ssh_key', 'N/A')}")
+        print(f"Email: {config.get('email', 'N/A')}")
+        print("")
+        print("Domain Mappings:")
+        for domain, directory in config.get('domain_directory_map', {}).items():
+            print(f"  {domain} → {directory}")
 
 if __name__ == '__main__':
     import sys

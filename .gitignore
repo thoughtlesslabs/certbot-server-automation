@@ -25,7 +25,8 @@ PYTHON
 venv/
 ENV/
 env/
-.venv
+.venv/
+*.egg-info/
 
 # IDE
 .vscode/

@@ -4,8 +4,8 @@
 
 # Set up paths
 SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
-CONFIG_FILE="$HOME/.config/certbot-namecheap/config.json"
-LOG_DIR="$HOME/.local/log/certbot-namecheap"
+CONFIG_FILE="$HOME/.config/certbot-server/config.json"
+LOG_DIR="$HOME/.local/log/certbot-server"
 LOG_FILE="$LOG_DIR/renewal-$(date +%Y%m%d-%H%M%S).log"
 
 # Create log directory

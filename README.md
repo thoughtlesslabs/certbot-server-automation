@@ -8,11 +8,13 @@ This tool automates the tedious process of manually creating challenge files on 
 
 - **🤖 Fully Automated** - No manual file creation or copying
 - **🔒 Secure** - Uses SSH key authentication
+- **🎨 Beautiful TUI** - Modern, colorful terminal interface with interactive menus
 - **🌍 Universal** - Works on any Unix-like system (Linux, macOS, BSD)
 - **🐚 Shell Agnostic** - Works with bash, zsh, fish, or any shell
-- **⚙️ Configurable** - Simple interactive setup
+- **⚙️ Configurable** - Interactive setup wizard with validation
+- **📊 Progress Indicators** - Real-time progress bars and status updates
 - **🔄 Renewable** - Built-in support for automated renewal via cron
-- **📦 Self-Contained** - No external dependencies except Python 3 and SSH
+- **📦 Lightweight** - Minimal dependencies, fallback to basic mode available
 
 ## 📋 Requirements
 
@@ -20,6 +22,14 @@ This tool automates the tedious process of manually creating challenge files on 
 - SSH access to your web server
 - Certbot installed locally
 - SSH key-based authentication configured
+
+**Optional (for beautiful TUI):**
+
+- rich >= 13.7.0
+- questionary >= 2.0.1
+- prompt-toolkit >= 3.0.43
+
+*The tool works without these dependencies but falls back to a basic text interface.*
 
 ## 🚀 Quick Start
 
@@ -29,58 +39,70 @@ This tool automates the tedious process of manually creating challenge files on 
 git clone https://github.com/yourusername/certbot-server-automation.git
 cd certbot-server-automation
 ./install.sh
+
+# Optional: Install TUI dependencies for beautiful interface
+pip3 install -r requirements.txt
 ```
 
-### 2. Configure
-
-```bash
-certbot-server setup
-```
-
-You'll be prompted for:
-
-- SSH connection details (host, port, username, key path)
-- Domain names and their server directories
-- Email address for Let's Encrypt notifications
-
-### 3. Generate Certificates
+### 2. Run It
 
 ```bash
 certbot-server
 ```
 
-That's it! The tool will automatically:
+**That's it!** The tool is smart and will:
 
-1. Clean up any old challenge files
-2. Run certbot with automated hooks
-3. Upload challenge files to your server
-4. Verify the challenges
-5. Generate your certificates
-6. Clean up challenge files
+1. ✅ Check if certbot is installed (help you install if needed)
+2. 🔧 Guide you through setup on first run
+3. 🔍 Check if certificates already exist
+4. 🔄 Offer to renew existing certificates, or
+5. ⚡ Generate new certificates if needed
+
+**Every subsequent run** will simply ask if you want to renew your certificates.
+
+### What It Does Automatically
+
+- Clean up any old challenge files
+- Run certbot with automated hooks
+- Upload challenge files to your server
+- Verify the challenges
+- Generate your certificates
+- Clean up challenge files
 
 ## 📖 Usage
 
+**Just run it!**
+
 ```bash
-# Generate or renew certificates
 certbot-server
-certbot-server run
-certbot-server renew
-
-# Show current configuration
-certbot-server config
-
-# Reconfigure settings
-certbot-server setup
-
-# Clean up challenge files on server
-certbot-server clean
-
-# Show current challenge files
-certbot-server show
-
-# Get help
-certbot-server help
 ```
+
+The tool intelligently handles everything:
+
+**First Run:**
+
+- Checks for certbot installation
+- Guides you through interactive setup
+- Generates your certificates
+
+**Subsequent Runs:**
+
+- Detects existing certificates
+- Asks if you want to renew
+- Renews with one command
+
+### 🎨 Beautiful Interface
+
+When you install the optional dependencies (`pip3 install -r requirements.txt`), you get:
+
+- 🎨 Vibrant green color theme
+- 📊 Progress indicators and status updates
+- ✨ Clean ASCII art banner
+- ✓ Input validation with helpful prompts
+- 📋 Beautiful tables and panels
+- ⚡ Smooth interactive experience
+
+**Without the dependencies?** No problem! It falls back to a clean text interface.
 
 ## ⚙️ Configuration
 
@@ -90,8 +112,8 @@ Example configuration:
 
 ```json
 {
-  "ssh_host": "162.254.39.144",
-  "ssh_port": 21098,
+  "ssh_host": "your-server.com",
+  "ssh_port": 22,
   "ssh_user": "yourusername",
   "ssh_key": "~/.ssh/id_rsa",
   "domains": [
@@ -151,13 +173,15 @@ The `--keep-until-expiring` flag ensures certbot only renews certificates that a
 ## 📂 Directory Structure
 
 ```
-certbot-automation/
+certbot-server-automation/
 ├── certbot-server              # Main CLI tool
 ├── config_manager.py          # Configuration management
+├── tui_components.py          # Beautiful TUI components
 ├── certbot_auth_hook.py       # Authentication hook for certbot
 ├── certbot_cleanup_hook.py    # Cleanup hook for certbot
 ├── certbot_renew.sh           # Automated renewal script
 ├── install.sh                 # Installation script
+├── requirements.txt           # Python dependencies (optional)
 └── README.md                  # This file
 ```
 
@@ -208,6 +232,18 @@ certbot-server setup
 - **CentOS/RHEL**: `sudo yum install certbot`
 - **macOS**: `brew install certbot`
 - **Other**: See <https://certbot.eff.org/instructions>
+
+### TUI Dependencies Missing
+
+**Problem**: "Interactive menu requires TUI dependencies"
+
+**Solution**: Install the optional TUI packages:
+
+```bash
+pip3 install -r requirements.txt
+```
+
+The tool will still work without these dependencies, but you'll get a basic text interface instead of the beautiful TUI.
 
 ## 🔒 Security Considerations
 

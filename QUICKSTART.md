@@ -1,51 +1,64 @@
-# Setting Up Your Configuration
+# Quick Start Guide
 
-## Quick Setup for Your Current Setup
+## 🎨 New! Beautiful Terminal Interface
 
-Since you already have your NameCheap server configured with SSH keys, here's how to migrate to the new shell-agnostic version:
+This tool now features a modern, interactive terminal UI with:
+- Colorful menus and progress bars
+- Input validation and helpful prompts
+- Visual configuration displays
+- Real-time status updates
 
-### 1. Run the Setup Wizard
+## Quick Setup
+
+### 1. Install Dependencies (Optional but Recommended)
+
+For the beautiful TUI experience:
+
+```bash
+pip3 install -r requirements.txt
+```
+
+### 2. Run the Setup Wizard
+
+Use the interactive menu for the best experience:
+
+```bash
+./certbot-server menu
+```
+
+Or run setup directly:
 
 ```bash
 ./certbot-server setup
 ```
 
-### 2. Enter Your Settings
+### 3. Enter Your Settings
 
-When prompted, enter these values based on your current setup:
+The setup wizard will guide you through an interactive configuration process:
 
 ```
-SSH hostname or IP address: 162.254.39.144
-SSH port (default 22): 21098
-SSH username: thoupnrm
+SSH hostname or IP address: your-server.com
+SSH port (default 22): 22
+SSH username: yourusername
 SSH key file: ~/.ssh/id_rsa  (or press Enter for default)
 ```
 
-### 3. Enter Your Domains
+### 4. Enter Your Domains
 
 ```
-Enter domain name: thoughtlesslabs.com
-Server directory for thoughtlesslabs.com: thoughtlesslabs
+Enter domain name: example.com
+Server directory for example.com: public_html
 
-Enter domain name: www.thoughtlesslabs.com
-Server directory for www.thoughtlesslabs.com: thoughtlesslabs
+Enter domain name: www.example.com
+Server directory for www.example.com: public_html
 
-Enter domain name: thoughtlessopinions.com
-Server directory for thoughtlessopinions.com: thoughtlessopinions
-
-Enter domain name: www.thoughtlessopinions.com
-Server directory for www.thoughtlessopinions.com: thoughtlessopinions
-
-Enter domain name: thoughtlessmarketing.com
-Server directory for thoughtlessmarketing.com: public_html
-
-Enter domain name: www.thoughtlessmarketing.com
-Server directory for www.thoughtlessmarketing.com: public_html
+Enter domain name: blog.example.com
+Server directory for blog.example.com: blog
 
 Enter domain name: (press Enter to finish)
 ```
 
-### 4. Enter Your Email
+### 5. Enter Your Email
 
 ```
 Email address for Let's Encrypt notifications: your-email@example.com
@@ -59,7 +72,7 @@ Your configuration will be saved to `~/.config/certbot-server/config.json`
 
 ```bash
 # Test SSH connection
-ssh -i ~/.ssh/id_rsa -p 21098 thoupnrm@162.254.39.144
+ssh -i ~/.ssh/id_rsa -p 22 yourusername@your-server.com
 
 # View your configuration
 ./certbot-server config
@@ -79,13 +92,13 @@ crontab -e
 Add this line to renew every 2 months on the 1st at 3 AM:
 
 ```
-0 3 1 */2 * /Users/johndietrich/Documents/Coding/certbot-automation/certbot-server renew >> ~/.local/log/certbot-renewal.log 2>&1
+0 3 1 */2 * /path/to/certbot-server-automation/certbot-server renew >> ~/.local/log/certbot-renewal.log 2>&1
 ```
 
 Or use the included renewal script:
 
 ```
-0 3 1 */2 * /Users/johndietrich/Documents/Coding/certbot-automation/certbot_renew.sh
+0 3 1 */2 * /path/to/certbot-server-automation/certbot_renew.sh
 ```
 
 ## Share With Others

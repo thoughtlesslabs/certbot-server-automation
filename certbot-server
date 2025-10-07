@@ -1,21 +1,78 @@
 #!/usr/bin/env python3
 """
-Certbot Server Automation CLI
-Universal command-line tool for automating SSL certificate generation
-with manual HTTP challenges on remote servers.
-
-Works on any shell (bash, zsh, fish, etc.)
+Certbot Server Automation
+Simple, smart SSL certificate management
 """
 
 import os
 import sys
 import subprocess
+import shutil
 from pathlib import Path
 
 # Add current directory to path for imports
 sys.path.insert(0, str(Path(__file__).parent.absolute()))
 
-from config_manager import get_or_create_config, get_config, display_config, setup_config, CONFIG_FILE
+from config_manager import get_config, setup_config, CONFIG_FILE
+
+# Try to import TUI components
+try:
+    from tui_components import (
+        console, print_banner, print_success, print_error,
+        print_warning, print_info, confirm_action
+    )
+    from rich.progress import Progress, SpinnerColumn, TextColumn
+    from rich.panel import Panel
+    TUI_AVAILABLE = True
+except ImportError:
+    TUI_AVAILABLE = False
+
+
+def check_certbot_installed():
+    """Check if certbot is installed"""
+    return shutil.which('certbot') is not None
+
+
+def offer_certbot_install():
+    """Offer to help install certbot"""
+    if TUI_AVAILABLE:
+        print_warning("Certbot is not installed!")
+        console.print()
+        console.print("[white]Certbot is required to generate SSL certificates.[/white]")
+        console.print()
+        console.print("[dim]Installation instructions:[/dim]")
+        console.print("  • [bright_green]macOS:[/bright_green] brew install certbot")
+        console.print("  • [bright_green]Ubuntu/Debian:[/bright_green] sudo apt install certbot")
+        console.print("  • [bright_green]CentOS/RHEL:[/bright_green] sudo yum install certbot")
+        console.print()
+        console.print("[dim]Visit https://certbot.eff.org/instructions for more info[/dim]")
+        console.print()
+    else:
+        print("⚠️  Certbot is not installed!")
+        print()
+        print("Installation instructions:")
+        print("  • macOS: brew install certbot")
+        print("  • Ubuntu/Debian: sudo apt install certbot")
+        print("  • CentOS/RHEL: sudo yum install certbot")
+        print()
+        print("Visit https://certbot.eff.org/instructions for more info")
+        print()
+    
+    return False
+
+
+def check_existing_certificates(domains):
+    """Check if certificates already exist for these domains"""
+    if not domains:
+        return None
+    
+    primary_domain = domains[0]
+    cert_path = Path(f"/etc/letsencrypt/live/{primary_domain}")
+    
+    if cert_path.exists():
+        return cert_path
+    return None
+
 
 def run_ssh_command(config, command):
     """Run a command on the remote server"""
@@ -41,75 +98,41 @@ def run_ssh_command(config, command):
     except subprocess.CalledProcessError as e:
         return False, e.stderr
 
-def cleanup_all_challenges(config):
-    """Clean up all existing challenge files"""
-    print("🧹 Cleaning up all challenge files...")
-    
+
+def cleanup_challenges(config):
+    """Clean up challenge files"""
     domain_map = config.get('domain_directory_map', {})
     unique_dirs = set(domain_map.values())
     
     for directory in unique_dirs:
-        print(f"Cleaning {directory}...")
-        success, output = run_ssh_command(config, f"rm -rf ./{directory}/.well-known/acme-challenge/* 2>/dev/null || true")
-        if success:
-            print(f"✅ Cleaned {directory}")
-        else:
-            print(f"⚠️  Warning cleaning {directory}: {output}")
-    
-    print("✅ All challenge files cleaned up")
+        run_ssh_command(config, f"rm -rf ./{directory}/.well-known/acme-challenge/* 2>/dev/null || true")
 
-def show_current_challenges(config):
-    """Show current challenge files on the server"""
-    print("🔍 Current Challenge Files on Server")
-    print("====================================")
-    print("")
-    
-    domain_map = config.get('domain_directory_map', {})
-    unique_dirs = set(domain_map.values())
-    
-    for directory in unique_dirs:
-        print(f"📁 Directory: {directory}")
-        success, output = run_ssh_command(config, f"find ./{directory}/.well-known/acme-challenge/ -type f 2>/dev/null || echo 'No challenge files found'")
-        if success:
-            print(output)
-        else:
-            print("  Error reading directory")
-        print("")
 
-def run_certbot(config):
-    """Run certbot with automated hooks"""
-    print("🔐 Certbot Server Automation")
-    print("============================")
-    print("")
-    
+def generate_certificates(config):
+    """Generate or renew certificates"""
     script_dir = Path(__file__).parent.absolute()
     auth_hook = script_dir / "certbot_auth_hook.py"
     cleanup_hook = script_dir / "certbot_cleanup_hook.py"
     
-    if not auth_hook.exists() or not cleanup_hook.exists():
-        print("❌ Hook scripts not found!")
-        print(f"Expected location: {script_dir}")
-        return 1
+    if TUI_AVAILABLE:
+        console.print()
+        config_text = f"""[bright_green bold]Server:[/bright_green bold] [white]{config['ssh_user']}@{config['ssh_host']}[/white]
+[bright_green bold]Email:[/bright_green bold] [white]{config['email']}[/white]
+[bright_green bold]Domains:[/bright_green bold] [white]{', '.join(config['domains'])}[/white]"""
+        
+        console.print(Panel(config_text, title="[bold green]Configuration[/bold green]", border_style="green"))
+        console.print()
+        
+        print_info("Preparing certificate generation...")
+    else:
+        print("📝 Configuration:")
+        print(f"  Server: {config['ssh_user']}@{config['ssh_host']}")
+        print(f"  Email: {config['email']}")
+        print(f"  Domains: {', '.join(config['domains'])}")
+        print()
     
-    print("✅ Hook scripts found")
-    print("")
-    
-    # Show configuration
-    print("📝 Configuration:")
-    print(f"  Server: {config['ssh_user']}@{config['ssh_host']}:{config['ssh_port']}")
-    print(f"  Email: {config['email']}")
-    print(f"  Domains: {len(config['domains'])}")
-    for domain, directory in config['domain_directory_map'].items():
-        print(f"    - {domain} → {directory}")
-    print("")
-    
-    # Clean up existing challenges
-    cleanup_all_challenges(config)
-    print("")
-    
-    print("🚀 Starting certbot with automated hooks...")
-    print("The hooks will automatically handle challenge file uploads.")
-    print("")
+    # Clean up old challenges
+    cleanup_challenges(config)
     
     # Build certbot command
     certbot_cmd = [
@@ -124,84 +147,115 @@ def run_certbot(config):
         '--keep-until-expiring'
     ]
     
-    # Add domains
     for domain in config['domains']:
         certbot_cmd.extend(['-d', domain])
     
     # Run certbot
-    result = subprocess.run(certbot_cmd)
+    if TUI_AVAILABLE:
+        console.print()
+        with console.status("[bright_green]Running certbot...", spinner="dots"):
+            result = subprocess.run(certbot_cmd)
+    else:
+        print("🚀 Running certbot...")
+        result = subprocess.run(certbot_cmd)
+    
+    console.print() if TUI_AVAILABLE else print()
     
     if result.returncode == 0:
-        print("")
-        print("🎉 Certificate generation completed successfully!")
-        print("Your certificates are saved in /etc/letsencrypt/live/")
-        return 0
+        if TUI_AVAILABLE:
+            print_success("Certificates generated successfully!")
+            console.print("[dim]Certificates saved in /etc/letsencrypt/live/[/dim]")
+        else:
+            print("✅ Certificates generated successfully!")
+            print("Certificates saved in /etc/letsencrypt/live/")
+        return True
     else:
-        print("")
-        print("❌ Certificate generation failed")
-        print("Check the output above for error details")
-        return 1
+        if TUI_AVAILABLE:
+            print_error("Certificate generation failed")
+        else:
+            print("❌ Certificate generation failed")
+        return False
 
-def show_help():
-    """Show help message"""
-    print("""
-🔐 Certbot Server Automation
-
-Usage: certbot-server [COMMAND]
-
-Commands:
-  run, renew, auto     Generate/renew SSL certificates (default)
-  config               Show current configuration
-  setup, configure     Run configuration setup
-  clean, cleanup       Clean up challenge files on server
-  show, list           Show current challenge files
-  help                 Show this help message
-
-Examples:
-  certbot-server              # Run certificate generation
-  certbot-server config       # Show configuration
-  certbot-server setup        # Reconfigure settings
-  certbot-server clean        # Clean up challenge files
-
-Configuration is stored in: ~/.config/certbot-server/config.json
-""")
 
 def main():
-    """Main entry point"""
-    # Parse command line arguments
-    command = sys.argv[1] if len(sys.argv) > 1 else 'run'
+    """Main smart workflow"""
     
-    if command in ['help', '-h', '--help']:
-        show_help()
-        return 0
+    # Show banner
+    if TUI_AVAILABLE:
+        print_banner()
+        console.print()
     
-    if command in ['setup', 'configure', 'reset']:
-        setup_config()
-        return 0
+    # Step 1: Check certbot
+    if not check_certbot_installed():
+        offer_certbot_install()
+        return 1
     
-    # Load or create configuration
-    config = get_or_create_config()
+    # Step 2: Check/create configuration
+    config = get_config()
+    
     if not config:
-        print("❌ Configuration failed")
-        return 1
+        # First time setup
+        if TUI_AVAILABLE:
+            print_info("Welcome! Let's set up your SSL certificate automation.")
+            console.print()
+        else:
+            print("👋 Welcome! Let's set up your SSL certificate automation.")
+            print()
+        
+        config = setup_config()
+        if not config:
+            if TUI_AVAILABLE:
+                print_error("Setup cancelled")
+            else:
+                print("❌ Setup cancelled")
+            return 1
     
-    # Execute command
-    if command in ['run', 'renew', 'auto']:
-        return run_certbot(config)
-    elif command == 'config':
-        display_config()
-        return 0
-    elif command in ['clean', 'cleanup']:
-        cleanup_all_challenges(config)
-        return 0
-    elif command in ['show', 'list']:
-        show_current_challenges(config)
-        return 0
+    # Step 3: Check for existing certificates
+    cert_path = check_existing_certificates(config.get('domains', []))
+    
+    if cert_path:
+        # Certificates exist - ask if they want to renew
+        if TUI_AVAILABLE:
+            console.print()
+            print_success(f"Found existing certificates at: {cert_path}")
+            console.print()
+            
+            if confirm_action("Would you like to renew these certificates?", default=True):
+                return 0 if generate_certificates(config) else 1
+            else:
+                print_info("Certificate renewal skipped")
+                return 0
+        else:
+            print(f"✅ Found existing certificates at: {cert_path}")
+            print()
+            response = input("Would you like to renew these certificates? [Y/n]: ").strip().lower()
+            if response in ['', 'y', 'yes']:
+                return 0 if generate_certificates(config) else 1
+            else:
+                print("Certificate renewal skipped")
+                return 0
     else:
-        print(f"Unknown command: {command}")
-        print("Run 'certbot-server help' for usage information")
-        return 1
+        # No certificates - generate new ones
+        if TUI_AVAILABLE:
+            console.print()
+            print_info("No existing certificates found. Let's generate new ones!")
+            console.print()
+            
+            if confirm_action("Generate certificates now?", default=True):
+                return 0 if generate_certificates(config) else 1
+            else:
+                print_warning("Certificate generation skipped")
+                return 0
+        else:
+            print("No existing certificates found.")
+            print()
+            response = input("Generate certificates now? [Y/n]: ").strip().lower()
+            if response in ['', 'y', 'yes']:
+                return 0 if generate_certificates(config) else 1
+            else:
+                print("Certificate generation skipped")
+                return 0
+
 
 if __name__ == '__main__':
     sys.exit(main())
-
