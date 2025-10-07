@@ -33,9 +33,25 @@ This tool automates the tedious process of manually creating challenge files on 
 
 ## 🚀 Quick Start
 
-### 1. Install
+### One-Line Install
 
 ```bash
+# YOLO
+curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
+```
+
+### Alternative Installation Methods
+
+```bash
+# Using pip/pipx (recommended for Python users)
+pip install certbot-server-automation[tui]
+# or without TUI dependencies
+pip install certbot-server-automation
+
+# Using pipx (isolated environment)
+pipx install certbot-server-automation[tui]
+
+# Manual installation
 git clone https://github.com/yourusername/certbot-server-automation.git
 cd certbot-server-automation
 ./install.sh
@@ -180,9 +196,27 @@ certbot-server-automation/
 ├── certbot_auth_hook.py       # Authentication hook for certbot
 ├── certbot_cleanup_hook.py    # Cleanup hook for certbot
 ├── certbot_renew.sh           # Automated renewal script
-├── install.sh                 # Installation script
+├── demo.py                    # Demo mode for testing
+├── install                    # One-line install script
+├── install.sh                 # Legacy install script
+├── setup.py                   # Python package setup
 ├── requirements.txt           # Python dependencies (optional)
 └── README.md                  # This file
+```
+
+### Installation Directory
+
+The install script respects the following priority order:
+
+1. `$CERTBOT_SERVER_INSTALL_DIR` - Custom installation directory
+2. `$XDG_BIN_DIR` - XDG Base Directory compliant path
+3. `$HOME/.local/bin` - Standard user binary directory
+4. `$HOME/bin` - Alternative user binary directory
+
+```bash
+# Examples
+CERTBOT_SERVER_INSTALL_DIR=/usr/local/bin curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
+XDG_BIN_DIR=$HOME/.local/bin curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
 ```
 
 ## 🔧 Troubleshooting
