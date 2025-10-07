@@ -2,104 +2,148 @@
 
 **Automate Let's Encrypt SSL certificate generation for remote shared hosting servers**
 
-This tool automates the tedious process of manually creating challenge files on remote servers when using certbot's manual HTTP challenge method. Perfect for shared hosting environments (NameCheap, Bluehost, GoDaddy, etc.) where you can't run certbot directly on the server.
+Stop manually creating challenge files on your shared hosting! This tool fully automates Let's Encrypt SSL certificates for servers where you can't run certbot directly (NameCheap, Bluehost, GoDaddy, etc.).
+
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](https://opensource.org/licenses/MIT)
+
+---
+
+## Why Use This?
+
+If you're using shared hosting and want free SSL certificates from Let's Encrypt, you've probably struggled with:
+
+- Manually creating `.well-known/acme-challenge/` directories
+- Copying challenge files via FTP/SSH
+- Timing issues with verification
+- Forgetting to renew certificates
+
+**This tool does it all automatically.** Just run one command.
+
+---
 
 ## ✨ Features
 
-- **🤖 Fully Automated** - No manual file creation or copying
-- **🔒 Secure** - Uses SSH key authentication
-- **🎨 Beautiful TUI** - Modern, colorful terminal interface with interactive menus
-- **🌍 Universal** - Works on any Unix-like system (Linux, macOS, BSD)
-- **🐚 Shell Agnostic** - Works with bash, zsh, fish, or any shell
-- **⚙️ Configurable** - Interactive setup wizard with validation
-- **📊 Progress Indicators** - Real-time progress bars and status updates
-- **🔄 Renewable** - Built-in support for automated renewal via cron
-- **📦 Lightweight** - Minimal dependencies, fallback to basic mode available
+- **🤖 Fully Automated** – No manual file operations
+- **🎨 Beautiful Terminal UI** – Modern interface with vibrant green theme  
+- **🔒 Secure** – SSH key authentication only, no stored passwords
+- **🌍 Universal** – Works on any Unix-like system (Linux, macOS, BSD)
+- **🐚 Shell Agnostic** – Works with bash, zsh, fish, or any shell
+- **⚡ Smart Workflow** – Auto-detects certificates, knows when to renew
+- **📊 Progress Indicators** – Real-time status updates and progress bars
+- **🔄 Renewable** – Built-in cron support for automated renewal
+- **📦 Lightweight** – Falls back gracefully without optional dependencies
 
-## 📋 Requirements
-
-- Python 3.6+
-- SSH access to your web server
-- Certbot installed locally
-- SSH key-based authentication configured
-
-**Optional (for beautiful TUI):**
-
-- rich >= 13.7.0
-- questionary >= 2.0.1
-- prompt-toolkit >= 3.0.43
-
-*The tool works without these dependencies but falls back to a basic text interface.*
+---
 
 ## 🚀 Quick Start
 
 ### One-Line Install
 
 ```bash
-# YOLO
 curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
 ```
 
-### Alternative Installation Methods
+### Run It
 
 ```bash
-# Using pip/pipx (recommended for Python users)
+certbot-server
+```
+
+**That's it!** The tool will:
+
+1. Check if certbot is installed
+2. Guide you through interactive setup on first run
+3. Detect existing certificates
+4. Offer to renew or generate new certificates
+
+---
+
+## 📋 Requirements
+
+**Required:**
+
+- Python 3.6+
+- SSH access to your web server
+- Certbot installed locally
+- SSH key-based authentication configured
+
+**Optional (for beautiful UI):**
+
+- `rich` >= 13.7.0
+- `questionary` >= 2.0.1
+- `prompt-toolkit` >= 3.0.43
+
+*Works without these, but you'll get a basic text interface instead of the colorful TUI.*
+
+---
+
+## 📦 Installation
+
+### Method 1: One-Line Install (Recommended)
+
+```bash
+# Simple install
+curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
+
+# Custom installation directory
+CERTBOT_SERVER_INSTALL_DIR=/usr/local/bin curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
+```
+
+### Method 2: Package Managers
+
+```bash
+# Using pip (with beautiful UI)
 pip install certbot-server-automation[tui]
-# or without TUI dependencies
+
+# Using pip (basic interface)
 pip install certbot-server-automation
 
 # Using pipx (isolated environment)
 pipx install certbot-server-automation[tui]
+```
 
-# Manual installation
+### Method 3: Manual Installation
+
+```bash
 git clone https://github.com/yourusername/certbot-server-automation.git
 cd certbot-server-automation
 ./install.sh
 
-# Optional: Install TUI dependencies for beautiful interface
+# Optional: Install TUI dependencies
 pip3 install -r requirements.txt
 ```
 
-### 2. Run It
+---
+
+## 🎯 Usage
+
+### Interactive Setup (First Run)
+
+The first time you run `certbot-server`, you'll be guided through an interactive setup:
+
+1. **SSH Configuration** – Enter your server details
+2. **Domain Mapping** – Map domains to server directories
+3. **Email** – For Let's Encrypt notifications
+
+All settings are saved to `~/.config/certbot-server/config.json`
+
+### Generating Certificates
 
 ```bash
+# Run the automation
 certbot-server
+
+# or see a demo
+certbot-server-demo
 ```
 
-**That's it!** The tool is smart and will:
-
-1. ✅ Check if certbot is installed (help you install if needed)
-2. 🔧 Guide you through setup on first run
-3. 🔍 Check if certificates already exist
-4. 🔄 Offer to renew existing certificates, or
-5. ⚡ Generate new certificates if needed
-
-**Every subsequent run** will simply ask if you want to renew your certificates.
-
-### What It Does Automatically
-
-- Clean up any old challenge files
-- Run certbot with automated hooks
-- Upload challenge files to your server
-- Verify the challenges
-- Generate your certificates
-- Clean up challenge files
-
-## 📖 Usage
-
-**Just run it!**
-
-```bash
-certbot-server
-```
-
-The tool intelligently handles everything:
+### What Happens
 
 **First Run:**
 
-- Checks for certbot installation
-- Guides you through interactive setup
-- Generates your certificates
+- Checks for certbot
+- Interactive setup wizard
+- Generates certificates
 
 **Subsequent Runs:**
 
@@ -107,24 +151,13 @@ The tool intelligently handles everything:
 - Asks if you want to renew
 - Renews with one command
 
-### 🎨 Beautiful Interface
-
-When you install the optional dependencies (`pip3 install -r requirements.txt`), you get:
-
-- 🎨 Vibrant green color theme
-- 📊 Progress indicators and status updates
-- ✨ Clean ASCII art banner
-- ✓ Input validation with helpful prompts
-- 📋 Beautiful tables and panels
-- ⚡ Smooth interactive experience
-
-**Without the dependencies?** No problem! It falls back to a clean text interface.
+---
 
 ## ⚙️ Configuration
 
 Configuration is stored in `~/.config/certbot-server/config.json`
 
-Example configuration:
+**Example:**
 
 ```json
 {
@@ -148,84 +181,57 @@ Example configuration:
 
 You can edit this file directly or run `certbot-server setup` to reconfigure.
 
+---
+
 ## 🔄 Automated Renewal
 
-Let's Encrypt certificates expire every 90 days. Set up automatic renewal with cron:
+Let's Encrypt certificates expire every 90 days. Set up automatic renewal:
 
-### Option 1: Use the included renewal script
+### Using Cron
 
 ```bash
-# Edit your crontab
+# Edit crontab
 crontab -e
 
-# Add this line to run renewal every month
-0 3 1 * * /path/to/certbot-automation/certbot_renew.sh
+# Add this line to renew monthly on the 1st at 3 AM
+0 3 1 * * /usr/local/bin/certbot-server >> ~/.local/log/certbot-renewal.log 2>&1
 ```
 
-### Option 2: Use certbot-server directly
+### Using the Included Script
 
 ```bash
-# Add this line to run renewal every month
-0 3 1 * * /usr/local/bin/certbot-server renew >> ~/.local/log/certbot-renewal.log 2>&1
+# Add to crontab
+0 3 1 * * /path/to/certbot-server-automation/certbot_renew.sh
 ```
 
-The `--keep-until-expiring` flag ensures certbot only renews certificates that are close to expiration.
+The `--keep-until-expiring` flag ensures certbot only renews certificates close to expiration.
+
+---
 
 ## 🏗️ How It Works
 
-1. **Configuration Setup**: First-time setup stores your SSH connection details and domain mappings
-2. **Pre-Cleanup**: Removes any old challenge files from previous runs
-3. **Certbot Execution**: Runs certbot with `--manual` and `--preferred-challenges=http`
-4. **Authentication Hook**: When certbot needs a challenge file:
-   - Hook script receives domain, token, and validation string from certbot
-   - Connects to your server via SSH
-   - Creates `.well-known/acme-challenge/` directory structure
-   - Uploads the challenge file
-   - Verifies the upload was successful
-5. **Challenge Validation**: Let's Encrypt verifies the challenge files
-6. **Cleanup Hook**: After validation, removes challenge files from server
-7. **Certificate Generation**: Certbot generates and saves your certificates
+1. **Configuration Setup** – Stores SSH details and domain mappings
+2. **Pre-Cleanup** – Removes old challenge files
+3. **Certbot Execution** – Runs with `--manual` and HTTP challenges
+4. **Authentication Hook**:
+   - Receives domain, token, and validation from certbot
+   - Connects via SSH
+   - Creates `.well-known/acme-challenge/` directory
+   - Uploads challenge file
+   - Verifies upload success
+5. **Challenge Validation** – Let's Encrypt verifies the files
+6. **Cleanup Hook** – Removes challenge files
+7. **Certificate Generation** – Certbot saves certificates to `/etc/letsencrypt/live/`
 
-## 📂 Directory Structure
-
-```
-certbot-server-automation/
-├── certbot-server              # Main CLI tool
-├── config_manager.py          # Configuration management
-├── tui_components.py          # Beautiful TUI components
-├── certbot_auth_hook.py       # Authentication hook for certbot
-├── certbot_cleanup_hook.py    # Cleanup hook for certbot
-├── certbot_renew.sh           # Automated renewal script
-├── demo.py                    # Demo mode for testing
-├── install                    # One-line install script
-├── install.sh                 # Legacy install script
-├── setup.py                   # Python package setup
-├── requirements.txt           # Python dependencies (optional)
-└── README.md                  # This file
-```
-
-### Installation Directory
-
-The install script respects the following priority order:
-
-1. `$CERTBOT_SERVER_INSTALL_DIR` - Custom installation directory
-2. `$XDG_BIN_DIR` - XDG Base Directory compliant path
-3. `$HOME/.local/bin` - Standard user binary directory
-4. `$HOME/bin` - Alternative user binary directory
-
-```bash
-# Examples
-CERTBOT_SERVER_INSTALL_DIR=/usr/local/bin curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
-XDG_BIN_DIR=$HOME/.local/bin curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
-```
+---
 
 ## 🔧 Troubleshooting
 
 ### SSH Connection Issues
 
-**Problem**: "Permission denied" or password prompts
+**Problem:** "Permission denied" or password prompts
 
-**Solution**: Ensure SSH key authentication is set up:
+**Solution:** Ensure SSH key authentication is working:
 
 ```bash
 # Copy your public key to the server
@@ -237,9 +243,9 @@ ssh -i ~/.ssh/id_rsa -p YOUR_PORT user@your-server.com
 
 ### Configuration Not Found
 
-**Problem**: "Configuration not found" error
+**Problem:** "Configuration not found" error
 
-**Solution**: Run the setup wizard:
+**Solution:**
 
 ```bash
 certbot-server setup
@@ -247,68 +253,106 @@ certbot-server setup
 
 ### Challenge File Upload Fails
 
-**Problem**: Hook reports upload failure
+**Problem:** Hook reports upload failure
 
-**Solution**:
+**Solution:**
 
-1. Verify SSH connection: `ssh -i ~/.ssh/id_rsa -p PORT user@host`
+1. Verify SSH connection works manually
 2. Check server directory permissions
-3. Ensure you have write access to the web directories
-4. Check SSH key path in config is correct
+3. Ensure write access to web directories
+4. Verify SSH key path in config
 
 ### Certbot Not Found
 
-**Problem**: "certbot: command not found"
+**Problem:** "certbot: command not found"
 
-**Solution**: Install certbot:
+**Solution:** Install certbot:
 
-- **Ubuntu/Debian**: `sudo apt install certbot`
-- **CentOS/RHEL**: `sudo yum install certbot`
-- **macOS**: `brew install certbot`
-- **Other**: See <https://certbot.eff.org/instructions>
+- **macOS:** `brew install certbot`
+- **Ubuntu/Debian:** `sudo apt install certbot`
+- **CentOS/RHEL:** `sudo yum install certbot`
+- **Other:** See <https://certbot.eff.org/instructions>
 
 ### TUI Dependencies Missing
 
-**Problem**: "Interactive menu requires TUI dependencies"
+**Problem:** "Interactive menu requires TUI dependencies"
 
-**Solution**: Install the optional TUI packages:
+**Solution:**
 
 ```bash
 pip3 install -r requirements.txt
 ```
 
-The tool will still work without these dependencies, but you'll get a basic text interface instead of the beautiful TUI.
+The tool still works without these, but you'll get a basic interface.
 
-## 🔒 Security Considerations
+---
 
-- **SSH Keys**: Uses SSH key authentication (no passwords stored)
-- **Configuration**: Stored with 0600 permissions (user-only access)
-- **Challenge Files**: Automatically cleaned up after validation
-- **Sudo**: Only required for certbot execution (to write to /etc/letsencrypt/)
+## 🔒 Security
 
-## 🤝 Contributing
+- **SSH Keys:** Uses key-based authentication only
+- **Configuration:** Stored with `0600` permissions (user-only access)
+- **No Credentials:** No passwords or API keys stored
+- **Challenge Files:** Automatically cleaned up after validation
+- **Open Source:** Fully auditable code
 
-Contributions are welcome! Please feel free to submit issues or pull requests.
+---
 
-## 📝 License
+## 📂 Project Structure
 
-MIT License - feel free to use and modify as needed
+```
+certbot-server-automation/
+├── certbot-server              # Main CLI tool
+├── config_manager.py           # Configuration management
+├── tui_components.py           # Beautiful TUI components
+├── certbot_auth_hook.py        # Authentication hook
+├── certbot_cleanup_hook.py     # Cleanup hook
+├── certbot_renew.sh            # Renewal script for cron
+├── demo.py                     # Demo mode
+├── install                     # One-line installer
+├── install.sh                  # Legacy installer
+├── setup.py                    # Python package setup
+├── requirements.txt            # Optional TUI dependencies
+└── README.md                   # This file
+```
 
-## 🙏 Acknowledgments
-
-- [Let's Encrypt](https://letsencrypt.org/) - Free SSL certificates for everyone
-- [Certbot](https://certbot.eff.org/) - Easy-to-use ACME client
-- All contributors and users of this tool
+---
 
 ## 💡 Use Cases
 
 Perfect for:
 
-- **Shared hosting** accounts (NameCheap, Bluehost, GoDaddy, etc.)
+- **Shared hosting** (NameCheap, Bluehost, GoDaddy, etc.)
 - **Remote servers** where you can't install certbot
 - **Multiple domains** on the same server
-- **Subdomain hosting** with different directory structures
+- **Subdomain hosting** with different directories
 - **Automated certificate renewal** for remote servers
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please:
+
+- Report bugs via GitHub Issues
+- Submit pull requests for bug fixes
+- Propose new features via discussions
+
+---
+
+## 📝 License
+
+MIT License - See [LICENSE](LICENSE) for details
+
+---
+
+## 🙏 Acknowledgments
+
+- [Let's Encrypt](https://letsencrypt.org/) – Free SSL certificates for everyone
+- [Certbot](https://certbot.eff.org/) – Easy-to-use ACME client
+- [Rich](https://rich.readthedocs.io/) – Beautiful terminal formatting
+- [Questionary](https://questionary.readthedocs.io/) – Interactive prompts
+
+---
 
 ## 📚 Additional Resources
 

@@ -1,112 +1,191 @@
 # Quick Start Guide
 
-## 🎨 New! Beautiful Terminal Interface
+Get up and running with Certbot Server Automation in minutes.
 
-This tool now features a modern, interactive terminal UI with:
-- Colorful menus and progress bars
-- Input validation and helpful prompts
+---
+
+## 🎨 Modern Terminal Interface
+
+This tool features a beautiful, interactive terminal UI with:
+
+- Vibrant green color scheme
+- Progress bars and status indicators
+- Input validation with helpful prompts
 - Visual configuration displays
-- Real-time status updates
+- Real-time updates
 
-## Quick Setup
+---
 
-### 1. Install Dependencies (Optional but Recommended)
+## ⚡ Installation
 
-For the beautiful TUI experience:
+### One-Line Install (Recommended)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/yourusername/certbot-server-automation/main/install | bash
+```
+
+### Install TUI Dependencies (Optional)
+
+For the beautiful interface:
 
 ```bash
 pip3 install -r requirements.txt
 ```
 
-### 2. Run the Setup Wizard
+*Without these dependencies, the tool works but uses a basic text interface.*
 
-Use the interactive menu for the best experience:
+---
 
-```bash
-./certbot-server menu
-```
+## 🚀 First Run
 
-Or run setup directly:
+Simply run:
 
 ```bash
-./certbot-server setup
+certbot-server
 ```
 
-### 3. Enter Your Settings
+The tool will automatically:
 
-The setup wizard will guide you through an interactive configuration process:
+1. Check if certbot is installed
+2. Guide you through interactive setup
+3. Save your configuration
+4. Generate your SSL certificates
+
+---
+
+## ⚙️ Configuration Steps
+
+When you run `certbot-server` for the first time, you'll be asked for:
+
+### 1. SSH Connection Details
 
 ```
 SSH hostname or IP address: your-server.com
 SSH port (default 22): 22
 SSH username: yourusername
-SSH key file: ~/.ssh/id_rsa  (or press Enter for default)
+SSH key path: ~/.ssh/id_rsa
 ```
 
-### 4. Enter Your Domains
+### 2. Domain Mappings
+
+Map each domain to its server directory:
 
 ```
-Enter domain name: example.com
-Server directory for example.com: public_html
+Domain: example.com
+Server directory: public_html
 
-Enter domain name: www.example.com
-Server directory for www.example.com: public_html
+Domain: www.example.com  
+Server directory: public_html
 
-Enter domain name: blog.example.com
-Server directory for blog.example.com: blog
-
-Enter domain name: (press Enter to finish)
+Domain: blog.example.com
+Server directory: blog
 ```
 
-### 5. Enter Your Email
+Press Enter when done adding domains.
+
+### 3. Email Address
 
 ```
-Email address for Let's Encrypt notifications: your-email@example.com
+Email for Let's Encrypt notifications: your-email@example.com
 ```
 
-## Done
+### 4. Review & Confirm
 
-Your configuration will be saved to `~/.config/certbot-server/config.json`
+The tool will display a summary of your configuration. Confirm to save.
 
-## Test Your Setup
+---
+
+## 💾 Configuration Storage
+
+Your settings are saved to:
+
+```
+~/.config/certbot-server/config.json
+```
+
+You can edit this file directly or run `certbot-server setup` to reconfigure.
+
+---
+
+## 🔍 Testing Your Setup
+
+### Test SSH Connection
 
 ```bash
-# Test SSH connection
 ssh -i ~/.ssh/id_rsa -p 22 yourusername@your-server.com
-
-# View your configuration
-./certbot-server config
-
-# Run certificate generation
-./certbot-server
 ```
 
-## Set Up Automated Renewal
+If this works, certbot-server will work too!
 
-Add to your crontab:
+### View Configuration
 
 ```bash
+certbot-server config
+```
+
+### Run Demo Mode
+
+See the full workflow without real credentials:
+
+```bash
+certbot-server-demo
+```
+
+---
+
+## 🔄 Setting Up Auto-Renewal
+
+Let's Encrypt certificates expire every 90 days. Automate renewal with cron:
+
+```bash
+# Edit your crontab
 crontab -e
+
+# Add this line to renew monthly on the 1st at 3 AM
+0 3 1 * * /usr/local/bin/certbot-server >> ~/.local/log/certbot-renewal.log 2>&1
 ```
 
-Add this line to renew every 2 months on the 1st at 3 AM:
+Or use the included script:
 
-```
-0 3 1 */2 * /path/to/certbot-server-automation/certbot-server renew >> ~/.local/log/certbot-renewal.log 2>&1
-```
-
-Or use the included renewal script:
-
-```
-0 3 1 */2 * /path/to/certbot-server-automation/certbot_renew.sh
+```bash
+0 3 1 * * /path/to/certbot-server-automation/certbot_renew.sh
 ```
 
-## Share With Others
+---
 
-The tool is now completely shell-agnostic and shareable! Just:
+## 🎯 Next Steps
 
-1. Remove your personal `~/.config/certbot-server/config.json` file
-2. Push to GitHub
-3. Others can clone and run `./install.sh` then `certbot-server setup`
+**Subsequent runs** are even simpler:
 
-No more hardcoded credentials or shell-specific dependencies!
+```bash
+certbot-server
+```
+
+The tool will:
+
+- Detect existing certificates
+- Ask if you want to renew them
+- Renew with one confirmation
+
+---
+
+## 📚 Common Commands
+
+```bash
+certbot-server              # Main command - setup or renew
+certbot-server config       # View current configuration  
+certbot-server setup        # Reconfigure settings
+certbot-server-demo         # See a demonstration
+```
+
+---
+
+## 🆘 Need Help?
+
+- **Documentation:** See README.md for full details
+- **Issues:** Check [Troubleshooting section](README.md#troubleshooting) in README
+- **GitHub:** Report bugs at <https://github.com/yourusername/certbot-server-automation/issues>
+
+---
+
+**You're all set! Enjoy automated SSL certificates! 🎉**
