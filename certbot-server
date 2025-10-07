@@ -1,0 +1,207 @@
+#!/usr/bin/env python3
+"""
+Certbot Server Automation CLI
+Universal command-line tool for automating SSL certificate generation
+with manual HTTP challenges on remote servers.
+
+Works on any shell (bash, zsh, fish, etc.)
+"""
+
+import os
+import sys
+import subprocess
+from pathlib import Path
+
+# Add current directory to path for imports
+sys.path.insert(0, str(Path(__file__).parent.absolute()))
+
+from config_manager import get_or_create_config, get_config, display_config, setup_config, CONFIG_FILE
+
+def run_ssh_command(config, command):
+    """Run a command on the remote server"""
+    ssh_host = config.get('ssh_host')
+    ssh_port = config.get('ssh_port', 22)
+    ssh_user = config.get('ssh_user')
+    ssh_key = os.path.expanduser(config.get('ssh_key', '~/.ssh/id_rsa'))
+    
+    ssh_cmd = [
+        'ssh',
+        '-i', ssh_key,
+        '-p', str(ssh_port),
+        '-o', 'StrictHostKeyChecking=no',
+        '-o', 'UserKnownHostsFile=/dev/null',
+        '-o', 'LogLevel=ERROR',
+        f'{ssh_user}@{ssh_host}',
+        command
+    ]
+    
+    try:
+        result = subprocess.run(ssh_cmd, capture_output=True, text=True, check=True)
+        return True, result.stdout
+    except subprocess.CalledProcessError as e:
+        return False, e.stderr
+
+def cleanup_all_challenges(config):
+    """Clean up all existing challenge files"""
+    print("🧹 Cleaning up all challenge files...")
+    
+    domain_map = config.get('domain_directory_map', {})
+    unique_dirs = set(domain_map.values())
+    
+    for directory in unique_dirs:
+        print(f"Cleaning {directory}...")
+        success, output = run_ssh_command(config, f"rm -rf ./{directory}/.well-known/acme-challenge/* 2>/dev/null || true")
+        if success:
+            print(f"✅ Cleaned {directory}")
+        else:
+            print(f"⚠️  Warning cleaning {directory}: {output}")
+    
+    print("✅ All challenge files cleaned up")
+
+def show_current_challenges(config):
+    """Show current challenge files on the server"""
+    print("🔍 Current Challenge Files on Server")
+    print("====================================")
+    print("")
+    
+    domain_map = config.get('domain_directory_map', {})
+    unique_dirs = set(domain_map.values())
+    
+    for directory in unique_dirs:
+        print(f"📁 Directory: {directory}")
+        success, output = run_ssh_command(config, f"find ./{directory}/.well-known/acme-challenge/ -type f 2>/dev/null || echo 'No challenge files found'")
+        if success:
+            print(output)
+        else:
+            print("  Error reading directory")
+        print("")
+
+def run_certbot(config):
+    """Run certbot with automated hooks"""
+    print("🔐 Certbot Server Automation")
+    print("============================")
+    print("")
+    
+    script_dir = Path(__file__).parent.absolute()
+    auth_hook = script_dir / "certbot_auth_hook.py"
+    cleanup_hook = script_dir / "certbot_cleanup_hook.py"
+    
+    if not auth_hook.exists() or not cleanup_hook.exists():
+        print("❌ Hook scripts not found!")
+        print(f"Expected location: {script_dir}")
+        return 1
+    
+    print("✅ Hook scripts found")
+    print("")
+    
+    # Show configuration
+    print("📝 Configuration:")
+    print(f"  Server: {config['ssh_user']}@{config['ssh_host']}:{config['ssh_port']}")
+    print(f"  Email: {config['email']}")
+    print(f"  Domains: {len(config['domains'])}")
+    for domain, directory in config['domain_directory_map'].items():
+        print(f"    - {domain} → {directory}")
+    print("")
+    
+    # Clean up existing challenges
+    cleanup_all_challenges(config)
+    print("")
+    
+    print("🚀 Starting certbot with automated hooks...")
+    print("The hooks will automatically handle challenge file uploads.")
+    print("")
+    
+    # Build certbot command
+    certbot_cmd = [
+        'sudo', 'certbot', 'certonly',
+        '--manual',
+        '--preferred-challenges=http',
+        '--manual-auth-hook', f'python3 {auth_hook}',
+        '--manual-cleanup-hook', f'python3 {cleanup_hook}',
+        '--email', config['email'],
+        '--agree-tos',
+        '--non-interactive',
+        '--keep-until-expiring'
+    ]
+    
+    # Add domains
+    for domain in config['domains']:
+        certbot_cmd.extend(['-d', domain])
+    
+    # Run certbot
+    result = subprocess.run(certbot_cmd)
+    
+    if result.returncode == 0:
+        print("")
+        print("🎉 Certificate generation completed successfully!")
+        print("Your certificates are saved in /etc/letsencrypt/live/")
+        return 0
+    else:
+        print("")
+        print("❌ Certificate generation failed")
+        print("Check the output above for error details")
+        return 1
+
+def show_help():
+    """Show help message"""
+    print("""
+🔐 Certbot Server Automation
+
+Usage: certbot-server [COMMAND]
+
+Commands:
+  run, renew, auto     Generate/renew SSL certificates (default)
+  config               Show current configuration
+  setup, configure     Run configuration setup
+  clean, cleanup       Clean up challenge files on server
+  show, list           Show current challenge files
+  help                 Show this help message
+
+Examples:
+  certbot-server              # Run certificate generation
+  certbot-server config       # Show configuration
+  certbot-server setup        # Reconfigure settings
+  certbot-server clean        # Clean up challenge files
+
+Configuration is stored in: ~/.config/certbot-server/config.json
+""")
+
+def main():
+    """Main entry point"""
+    # Parse command line arguments
+    command = sys.argv[1] if len(sys.argv) > 1 else 'run'
+    
+    if command in ['help', '-h', '--help']:
+        show_help()
+        return 0
+    
+    if command in ['setup', 'configure', 'reset']:
+        setup_config()
+        return 0
+    
+    # Load or create configuration
+    config = get_or_create_config()
+    if not config:
+        print("❌ Configuration failed")
+        return 1
+    
+    # Execute command
+    if command in ['run', 'renew', 'auto']:
+        return run_certbot(config)
+    elif command == 'config':
+        display_config()
+        return 0
+    elif command in ['clean', 'cleanup']:
+        cleanup_all_challenges(config)
+        return 0
+    elif command in ['show', 'list']:
+        show_current_challenges(config)
+        return 0
+    else:
+        print(f"Unknown command: {command}")
+        print("Run 'certbot-server help' for usage information")
+        return 1
+
+if __name__ == '__main__':
+    sys.exit(main())
+
